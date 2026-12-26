@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,7 @@ def app(tmp_path, monkeypatch):
     path = tmp_path / "clean.csv"
     data_pipeline.clean(sample_trips()).to_csv(path, index=False)
     monkeypatch.setattr(data_pipeline, "CLEAN_PATH", path)
+    st.cache_data.clear()
     return AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
 
 
@@ -47,7 +49,18 @@ def test_every_section_renders(app, section):
     assert app.title[0].value == section
 
 
-def test_missing_data_shows_help(app, tmp_path, monkeypatch):
+def test_missing_data_is_downloaded(app, tmp_path, monkeypatch):
+    raw = tmp_path / "raw.csv.zip"
+    sample_trips().to_csv(raw, index=False)
+    monkeypatch.setattr(data_pipeline, "SOURCE", str(raw))
+    monkeypatch.setattr(data_pipeline, "CLEAN_PATH", tmp_path / "data" / "clean.csv")
+    app.run()
+    assert not app.exception and app.title[0].value == "Overview"
+    assert data_pipeline.CLEAN_PATH.is_file()
+
+
+def test_failed_download_shows_an_error(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(data_pipeline, "SOURCE", str(tmp_path / "missing.zip"))
     monkeypatch.setattr(data_pipeline, "CLEAN_PATH", tmp_path / "missing.csv")
     app.run()
-    assert "data_pipeline.py" in app.error[0].value
+    assert "could not be downloaded" in app.error[0].value

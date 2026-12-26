@@ -4,7 +4,7 @@ import pandas as pd
 import seaborn as sns
 import streamlit as st
 
-from data_pipeline import CLEAN_PATH
+from data_pipeline import CLEAN_PATH, prepare
 
 BLUE = "#007db8"
 LABELS = {
@@ -19,8 +19,10 @@ st.set_page_config(page_title="Ford GoBike Analysis", page_icon="🚲", layout="
 sns.set_theme(style="whitegrid")
 
 
-@st.cache_data
+@st.cache_data(show_spinner="Getting the trips. The first time downloads 7 MB...")
 def load_data():
+    if not CLEAN_PATH.is_file():
+        prepare()
     return pd.read_csv(CLEAN_PATH)
 
 
@@ -56,11 +58,12 @@ def box_plot(category, value, limit=None):
     return draw
 
 
-if not CLEAN_PATH.is_file():
-    st.error("The cleaned data is missing. Download the dataset and run `python data_pipeline.py` (see the README).")
+try:
+    all_trips = load_data()
+except OSError as problem:
+    st.error(f"The trips could not be downloaded: {problem}")
     st.stop()
 
-all_trips = load_data()
 st.sidebar.title("🚲 Ford GoBike")
 section = st.sidebar.radio("Section", ["Overview", "Single variables", "Comparisons", "Correlation"])
 types = sorted(all_trips["user_type"].unique())

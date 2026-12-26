@@ -5,7 +5,7 @@
 A cleaning script and Streamlit dashboard for 183,416 bike-share trips in the San Francisco Bay Area,
 February 2019.
 
-![Dashboard](docs/dashboard.png)
+![The four sections of the dashboard](docs/demo.gif)
 
 ## Findings
 
@@ -24,10 +24,11 @@ The full exploration is in the
 ## Run it
 
 1. Install the packages: `pip install -r requirements.txt`
-2. Save the February 2019 trip data as `data/fordgobike-tripdataFor201902.csv`. The current official download
-   leaves out the `member_birth_year` and `member_gender` columns, so use an earlier copy that has them.
-3. Clean the data: `python data_pipeline.py`
-4. Start the dashboard: `streamlit run app.py`
+2. Start the dashboard: `streamlit run app.py`
+
+The first run downloads the February 2019 trips (7 MB) from the official
+[Ford GoBike data](https://s3.amazonaws.com/fordgobike-data/index.html) and cleans them. To do only that step, run
+`python data_pipeline.py`.
 
 ## Cleaning steps
 
@@ -35,7 +36,8 @@ The full exploration is in the
 - Work out each rider's age in 2019, the year of the trips.
 - Remove ages above 80. Some birth years in the raw data give ages above 100.
 
-This keeps 174,764 of the 183,416 trips.
+This keeps 174,764 of the 183,416 trips in the copy used for the findings. The current official file has four
+fewer trips, and gives the same findings.
 
 ## Tests
 
@@ -44,4 +46,4 @@ pip install pytest
 pytest
 ```
 
-The tests use generated trips, so they do not need the dataset.
+The tests use generated trips, so they do not download the dataset.

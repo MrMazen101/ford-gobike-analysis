@@ -1,11 +1,10 @@
-"""Clean the Ford GoBike trip data: python data_pipeline.py"""
+"""Download and clean the Ford GoBike trip data: python data_pipeline.py"""
 from pathlib import Path
 
 import pandas as pd
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-RAW_PATH = DATA_DIR / "fordgobike-tripdataFor201902.csv"
-CLEAN_PATH = DATA_DIR / "cleaned_bike_data.csv"
+SOURCE = "https://s3.amazonaws.com/fordgobike-data/201902-fordgobike-tripdata.csv.zip"  # 7 MB
+CLEAN_PATH = Path(__file__).resolve().parent / "data" / "cleaned_bike_data.csv"
 
 RIDE_YEAR = 2019  # Ages are at the time of the ride, not today
 MAX_AGE = 80      # The raw data has birth years that give ages above 100
@@ -19,10 +18,15 @@ def clean(trips):
     return trips[trips["age"] <= MAX_AGE].reset_index(drop=True)
 
 
-if __name__ == "__main__":
-    if not RAW_PATH.is_file():
-        raise SystemExit(f"Dataset not found. Save it as {RAW_PATH} (see the README).")
-    raw = pd.read_csv(RAW_PATH)
+def prepare():
+    """Download the trips, clean them and save the result. Return the raw and cleaned trips."""
+    raw = pd.read_csv(SOURCE)
     cleaned = clean(raw)
+    CLEAN_PATH.parent.mkdir(exist_ok=True)
     cleaned.to_csv(CLEAN_PATH, index=False)
+    return raw, cleaned
+
+
+if __name__ == "__main__":
+    raw, cleaned = prepare()
     print(f"Kept {len(cleaned):,} of {len(raw):,} trips. Saved to {CLEAN_PATH}")
